@@ -1,0 +1,45 @@
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# SSL certificates (sensitive)
+*.pem
+cert.pem
+key.pem
+
+# Database files
+*.db
+chroma_data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment variables
+.env
+.env.local
+
+# Credentials and tokens (sensitive)
+credentials.json
+token.pickle
+*_token.pickle
+
+# User data (personal/private)
+user_data/
+

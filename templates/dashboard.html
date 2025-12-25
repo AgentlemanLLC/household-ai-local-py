@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ user_info.display_name }}'s Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding-bottom: env(safe-area-inset-bottom); /* iOS safe area */
+        }
+        
+        .install-banner {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 12px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .install-banner.show {
+            display: flex;
+        }
+        
+        .install-banner button {
+            background: white;
+            color: #28a745;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .install-banner .close-btn {
+            background: transparent;
+            color: white;
+            padding: 4px 8px;
+            font-size: 18px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            margin-top: 5px;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        /* Desktop: 2 columns */
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .container {
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 24px;
+            }
+        }
+        
+        /* Large desktop: 3 columns for some cards */
+        @media (min-width: 1200px) {
+            .grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .chat-section {
+                grid-column: 1 / -1;
+            }
+            .meal-section {
+                grid-column: 1 / -1;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        @media (min-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+        }
+        
+        .card h2 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+        
+        @media (min-width: 768px) {
+            .card h2 {
+                font-size: 18px;
+                margin-bottom: 15px;
+                padding-bottom: 10px;
+            }
+        }
+        
+        .task-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+            font-size: 14px;
+        }
+        
+        .task-item.high {
+            border-left-color: #dc3545;
+        }
+        
+        .task-item.medium {
+            border-left-color: #ffc107;
+        }
+        
+        .task-item.low {
+            border-left-color: #28a745;
+        }
+        
+        .shopping-item {
+            padding: 10px;
+            margin: 8px 0;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .chat-section {
+            grid-column: 1 / -1;
+        }
+        
+        .meal-section {
+            grid-column: 1 / -1;
+        }
+        
+        #chat-container {
+            height: 300px;
+            overflow-y: auto;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+        }
+        
+        @media (min-width: 768px) {
+            #chat-container {
+                height: 400px;
+                padding: 15px;
+            }
+        }
+        
+        .message {
+            margin: 8px 0;
+            padding: 10px 12px;
+            border-radius: 12px;
+            max-width: 85%;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 14px;
+        }
+        
+        @media (min-width: 768px) {
+            .message {
+                max-width: 70%;
+                padding: 10px 15px;
+            }
+        }
+        
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .assistant-message {
+            background: white;
+            color: #333;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+        
+        #message-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px; /* Prevents iOS zoom */
+        }
+        
+        #message-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            touch-action: manipulation; /* Better touch response */
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-btn {
+            padding: 8px 12px;
+            font-size: 13px;
+            background: #e9ecef;
+            color: #333;
+            white-space: nowrap;
+        }
+        
+        .quick-btn:hover {
+            background: #dee2e6;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 15px;
+            font-style: italic;
+            font-size: 14px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .badge.high { background: #dc3545; color: white; }
+        .badge.medium { background: #ffc107; color: #333; }
+        .badge.low { background: #28a745; color: white; }
+        
+        /* Mobile-specific improvements */
+        @media (max-width: 767px) {
+            .header {
+                padding: 15px 10px;
+            }
+            
+            button {
+                padding: 10px 16px;
+                font-size: 14px;
+            }
+            
+            /* Make buttons easier to tap */
+            .shopping-item button,
+            .task-item button {
+                min-width: 60px;
+                padding: 6px 10px;
+                font-size: 12px;
+            }
+            
+            /* Improve readability */
+            body {
+                font-size: 14px;
+            }
+            
+            /* Fix input zoom on iOS */
+            input, textarea, select {
+                font-size: 16px !important;
+            }
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Pull to refresh hint */
+        .refresh-hint {
+            text-align: center;
+            padding: 10px;
+            color: #667eea;
+            font-size: 12px;
+            display: none;
+        }
+        
+        /* iOS-style bottom safe area for home indicator */
+        @supports (padding: max(0px)) {
+            .container {
+                padding-bottom: max(20px, env(safe-area-inset-bottom));
+            }
+        }
+
+        /* Dark Mode Styles */
+        body.dark-mode {
+            background: #1a1a1a;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode .header {
+            background: linear-gradient(135deg, #4a5fc1 0%, #5a3a7a 100%);
+        }
+        
+        body.dark-mode .card {
+            background: #2d2d2d;
+            color: #e0e0e0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        
+        body.dark-mode .card h2 {
+            color: #e0e0e0;
+            border-bottom-color: #4a5fc1;
+        }
+        
+        body.dark-mode .task-item,
+        body.dark-mode .shopping-item {
+            background: #3a3a3a;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode #chat-container {
+            background: #2d2d2d;
+        }
+        
+        body.dark-mode .user-message {
+            background: #4a5fc1;
+        }
+        
+        body.dark-mode .assistant-message {
+            background: #3a3a3a;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode #message-input {
+            background: #3a3a3a;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+        
+        body.dark-mode button {
+            background: #4a5fc1;
+        }
+        
+        body.dark-mode button:hover {
+            background: #3a4fa1;
+        }
+        
+        body.dark-mode .quick-btn {
+            background: #3a3a3a;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode .quick-btn:hover {
+            background: #4a4a4a;
+        }
+        
+        body.dark-mode .empty-state {
+            color: #888;
+        }
+        
+        body.dark-mode #recipe-modal > div,
+        body.dark-mode #feedback-modal > div {
+            background: #2d2d2d;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode #recipe-search,
+        body.dark-mode #category-filter,
+        body.dark-mode input[type="text"],
+        body.dark-mode textarea,
+        body.dark-mode select {
+            background: #3a3a3a;
+            color: #e0e0e0;
+            border-color: #555;
+        }
+        
+        /* Dark mode toggle button */
+        .dark-mode-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #667eea;
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 99;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .dark-mode-toggle:hover {
+            transform: scale(1.1);
+        }
+        
+        body.dark-mode .dark-mode-toggle {
+            background: #2d2d2d;
+            border-color: #4a5fc1;
+        }
+        
+        @media (max-width: 767px) {
+            .dark-mode-toggle {
+                top: 10px;
+                right: 10px;
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Dark Mode Toggle -->
+    <button class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle Dark Mode">
+        <span id="dark-mode-icon">🌙</span>
+    </button>
+    <!-- Floating Feedback Button -->
+    <button onclick="showFeedbackModal()" style="position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%; background: #ffc107; color: #333; font-size: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 999; border: none; cursor: pointer;">
+        💡
+    </button>
+    
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; overflow-y: auto;">
+        <div style="background: white; max-width: 600px; margin: 50px auto; border-radius: 12px; padding: 20px; position: relative;">
+            <button onclick="closeFeedbackModal()" style="position: absolute; top: 10px; right: 10px; background: #dc3545;">✕</button>
+            
+            <h2 style="margin-bottom: 20px;">💡 Feedback & Ideas</h2>
+            
+            <div style="margin-bottom: 20px;">
+                <button onclick="showSubmitForm()" style="background: #28a745; margin-right: 10px;">+ Submit Idea</button>
+                <button onclick="showFeedbackList()" style="background: #667eea; margin-right: 10px;">View All Feedback</button>
+                <button onclick="exportFeedback()" style="background: #ffc107; color: #333;">📋 Export for AI</button>
+            </div>
+            
+            <div id="feedback-content">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Install Banner -->
+    <div class="install-banner" id="install-banner">
+        <span>📱 Install Household AI for the best experience!</span>
+        <div>
+            <button onclick="installApp()">Install</button>
+            <button class="close-btn" onclick="hideInstallBanner()">✕</button>
+        </div>
+    </div>
+    
+    <div class="header">
+        <div class="container">
+            <h1>🏠 {{ user_info.display_name }}'s Dashboard</h1>
+            <p>Your personal AI assistant</p>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="grid">
+            <!-- Personal Tasks -->
+            <div class="card">
+                <h2>📋 My Personal Tasks</h2>
+                <div id="personal-tasks">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+            
+            <!-- Shared Tasks -->
+            <div class="card">
+                <h2>🏠 Shared Household Tasks</h2>
+                <div id="shared-tasks">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+            
+            <!-- Shopping List -->
+            <div class="card">
+                <h2>🛒 Shopping List</h2>
+                <div id="shopping-list">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="card">
+                <h2>📅 Today's Calendar</h2>
+                <div id="calendar">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+            
+            <!-- Summary -->
+            <div class="card">
+                <h2>📊 Daily Summary</h2>
+                <div id="summary">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+            
+            <!-- Coordination Suggestions -->
+            <div class="card">
+                <h2>🤝 Household Coordination</h2>
+                <div id="coordination">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Goals -->
+            <div class="card">
+                <h2>🎯 My Goals</h2>
+                <div id="goals-list">
+                    <div class="empty-state">Loading...</div>
+                </div>
+                <button onclick="showAddGoalForm()" style="margin-top: 10px; padding: 8px 16px; font-size: 14px;">+ Add Goal</button>
+                <div id="add-goal-form" style="display: none; margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <input type="text" id="goal-name" placeholder="Goal name (e.g., Exercise 3x per week)" style="width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <select id="goal-type" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                            <option value="habit">Habit (recurring)</option>
+                            <option value="milestone">Milestone (one-time)</option>
+                            <option value="numeric">Numeric (track number)</option>
+                        </select>
+                        <select id="goal-frequency" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="number" id="goal-target" placeholder="Target" value="3" min="1" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                        <input type="text" id="goal-unit" placeholder="Unit (times, pages, etc)" value="times" style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="addGoal()" style="flex: 1;">Save Goal</button>
+                        <button onclick="hideAddGoalForm()" style="flex: 1; background: #6c757d;">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics -->
+            <div class="card">
+                <h2>📈 Productivity Analytics</h2>
+                <div id="analytics">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Meal Planning -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h2>🍽️ Weekly Meal Plan</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <button onclick="generateMealPlan(true)" style="background: #28a745;">📖 Plan from My Recipes</button>
+                    <button onclick="generateMealPlan(false)" style="background: #667eea;">✨ AI Create New Recipes</button>
+                </div>
+                <div id="meal-plan">
+                    <div class="empty-state">Click above to generate a meal plan!</div>
+                </div>
+            </div>
+
+            <!-- Recipe Database -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h2>📖 Recipe Database</h2>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <button onclick="showAddRecipeModal()" style="background: #28a745;">+ Add Recipe</button>
+                    <input type="text" id="recipe-search" placeholder="Search recipes..." style="flex: 1; min-width: 200px; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                    <select id="category-filter" onchange="filterRecipes()" style="padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                
+                <div id="recipes-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
+                    <div class="empty-state">Loading recipes...</div>
+                </div>
+            </div>
+            
+            <!-- Recipe Detail Modal -->
+            <div id="recipe-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; overflow-y: auto;">
+                <div style="background: white; max-width: 600px; margin: 50px auto; border-radius: 12px; padding: 20px; position: relative;">
+                    <button onclick="closeRecipeModal()" style="position: absolute; top: 10px; right: 10px; background: #dc3545;">✕</button>
+                    <div id="recipe-detail"></div>
+                </div>
+            </div>
+            
+            <!-- Voice Control -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <h2>🎤 Voice Control</h2>
+                
+                <!-- Voice Control Section -->
+                <div style="margin-bottom: 15px; padding: 15px; background: linear-gradient(135deg, #28a745 0%, #20c997 100%); border-radius: 12px; text-align: center;">
+                    <button id="voice-btn" onclick="toggleVoice()" style="background: #fff; color: #28a745; font-size: 18px; padding: 15px 30px; border: 3px solid #28a745; font-weight: bold;">
+                        🎤 Click to Talk
+                    </button>
+                    <div id="voice-status" style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.2); border-radius: 8px; color: #fff; font-weight: bold; min-height: 100px; max-height: 300px; overflow-y: auto; text-align: left; font-size: 11px; font-family: monospace;"></div>
+                    <div style="margin-top: 10px; font-size: 12px; color: rgba(255,255,255,0.8);">
+                        📱 Android: Tap button → wait for beep → speak clearly → wait
+                    </div>
+                    <button onclick="testMicrophone()" style="background: #6c757d; margin-top: 10px; font-size: 12px; padding: 6px 12px;">
+                        Test Mic
+                    </button>
+                </div>
+                
+                <!-- Options -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="auto-speak" checked style="width: 20px; height: 20px;">
+                        <span>🔊 Read responses aloud</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Chat Interface -->
+            <div class="card chat-section">
+                <h2>💬 Chat with Assistant</h2>
+                
+                <div class="quick-actions">
+                    <button class="quick-btn" onclick="quickMessage('Show my tasks')">My Tasks</button>
+                    <button class="quick-btn" onclick="quickMessage('Show shopping list')">Shopping List</button>
+                    <button class="quick-btn" onclick="quickMessage('What should I focus on today?')">What to focus on?</button>
+                </div>
+                
+                <div id="chat-container"></div>
+                
+                <div class="input-group">
+                    <input type="text" id="message-input" placeholder="Ask anything or add tasks...">
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userId = '{{ user_id }}';
+
+        // Dark Mode Functions
+        function toggleDarkMode() {
+            const body = document.body;
+            const icon = document.getElementById('dark-mode-icon');
+            
+            body.classList.toggle('dark-mode');
+            
+            // Update icon
+            if (body.classList.contains('dark-mode')) {
+                icon.textContent = '☀️';
+                localStorage.setItem('darkMode', 'enabled');
+            } else {
+                icon.textContent = '🌙';
+                localStorage.setItem('darkMode', 'disabled');
+            }
+        }
+        
+        // Load dark mode preference on page load
+        function loadDarkModePreference() {
+            const darkMode = localStorage.getItem('darkMode');
+            const icon = document.getElementById('dark-mode-icon');
+            
+            if (darkMode === 'enabled') {
+                document.body.classList.add('dark-mode');
+                if (icon) icon.textContent = '☀️';
+            }
+        }
+        
+        // Apply dark mode preference immediately (before page renders)
+        loadDarkModePreference();
+        
+        // Also apply on DOM ready
+        window.addEventListener('DOMContentLoaded', loadDarkModePreference);
+
+        // Load all data on page load
+        async function loadData() {
+            await loadTasks();
+            await loadShopping();
+            await loadCalendar();
+            await loadSummary();
+            await loadCoordination();
+            await loadGoals();
+            await loadAnalytics();
+            await loadMealPlan();
+            await loadRecipes();
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch(`/api/tasks/${userId}`);
+                const data = await response.json();
+                
+                // Personal tasks
+                const personalDiv = document.getElementById('personal-tasks');
+                if (data.personal.length === 0) {
+                    personalDiv.innerHTML = '<div class="empty-state">No personal tasks</div>';
+                } else {
+                    personalDiv.innerHTML = data.personal.map(task => `
+                        <div class="task-item ${task.metadata.priority}">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div style="flex: 1;">
+                                    <span class="badge ${task.metadata.priority}">${task.metadata.priority.toUpperCase()}</span>
+                                    ${task.description}
+                                    ${task.metadata.due_date !== 'none' ? `<br><small>Due: ${task.metadata.due_date}</small>` : ''}
+                                </div>
+                                <button onclick="completeTask('${task.id}', 'personal')" style="padding: 4px 8px; font-size: 12px; margin-left: 10px;">✓ Done</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                
+                // Shared tasks
+                const sharedDiv = document.getElementById('shared-tasks');
+                if (data.shared.length === 0) {
+                    sharedDiv.innerHTML = '<div class="empty-state">No shared tasks</div>';
+                } else {
+                    sharedDiv.innerHTML = data.shared.map(task => `
+                        <div class="task-item ${task.metadata.priority}">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div style="flex: 1;">
+                                    <span class="badge ${task.metadata.priority}">${task.metadata.priority.toUpperCase()}</span>
+                                    ${task.description}
+                                    <br><small>Assigned to: ${task.metadata.assigned_to} | Created by: ${task.metadata.created_by}</small>
+                                </div>
+                                <button onclick="completeTask('${task.id}', 'shared')" style="padding: 4px 8px; font-size: 12px; margin-left: 10px;">✓ Done</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+            }
+        }
+
+        async function loadShopping() {
+            try {
+                const response = await fetch('/api/shopping');
+                const data = await response.json();
+                
+                const shoppingDiv = document.getElementById('shopping-list');
+                if (data.items.length === 0) {
+                    shoppingDiv.innerHTML = '<div class="empty-state">Shopping list is empty</div>';
+                } else {
+                    shoppingDiv.innerHTML = data.items.map(item => `
+                        <div class="shopping-item">
+                            <span>• ${item.item} (${item.metadata.quantity})</span>
+                            <div>
+                                <small style="margin-right: 10px;">by ${item.metadata.added_by}</small>
+                                <button onclick="markBought('${item.id}')" style="padding: 4px 8px; font-size: 12px;">✓ Bought</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading shopping list:', error);
+            }
+        }
+
+        async function loadSummary() {
+            try {
+                const response = await fetch(`/api/summary/${userId}`);
+                const data = await response.json();
+                document.getElementById('summary').innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit;">${data.summary}</pre>`;
+            } catch (error) {
+                console.error('Error loading summary:', error);
+            }
+        }
+
+        async function loadCalendar() {
+            try {
+                const response = await fetch(`/api/calendar/${userId}`);
+                const data = await response.json();
+                
+                const calDiv = document.getElementById('calendar');
+                if (data.events.length === 0) {
+                    calDiv.innerHTML = '<div class="empty-state">No events today</div>';
+                } else {
+                    calDiv.innerHTML = data.events.map(event => `
+                        <div class="task-item">
+                            <strong>${event.time}</strong><br>
+                            ${event.summary}
+                            ${event.location ? `<br><small>📍 ${event.location}</small>` : ''}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading calendar:', error);
+                document.getElementById('calendar').innerHTML = '<div class="empty-state">Calendar not connected</div>';
+            }
+        }
+
+        async function loadCoordination() {
+            try {
+                const response = await fetch('/api/synergies');
+                const data = await response.json();
+                
+                const coordDiv = document.getElementById('coordination');
+                
+                if (data.suggestions.length === 0) {
+                    coordDiv.innerHTML = '<div class="empty-state">No coordination suggestions</div>';
+                } else {
+                    coordDiv.innerHTML = data.suggestions.map(sugg => `
+                        <div class="task-item ${sugg.priority}">
+                            <span class="badge ${sugg.priority}">${sugg.priority.toUpperCase()}</span>
+                            ${sugg.message}
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Error loading coordination:', error);
+            }
+        }
+
+        async function loadGoals() {
+            try {
+                const response = await fetch(`/api/goals/${userId}`);
+                const data = await response.json();
+                
+                const goalsDiv = document.getElementById('goals-list');
+                
+                if (data.goals.length === 0) {
+                    goalsDiv.innerHTML = '<div class="empty-state">No goals yet. Add one to start tracking!</div>';
+                } else {
+                    goalsDiv.innerHTML = data.goals.map(goal => {
+                        const meta = goal.metadata;
+                        const current = meta.current_value || 0;
+                        const target = meta.target_value || 1;
+                        const percentage = Math.min(100, (current / target) * 100);
+                        
+                        let statusClass = 'on-track';
+                        if (percentage >= 100) statusClass = 'completed';
+                        else if (percentage < 50) statusClass = 'behind';
+                        
+                        return `
+                            <div class="goal-item ${statusClass}">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong>${goal.name}</strong>
+                                    <button onclick="logProgress('${goal.id}')" style="padding: 4px 12px; font-size: 12px;">+1</button>
+                                </div>
+                                <div style="font-size: 13px; color: #666; margin-top: 4px;">
+                                    ${current}/${target} ${meta.target_unit} (${meta.frequency})
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar ${statusClass}" style="width: ${percentage}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                
+                // Show summary if we have goals
+                if (data.summary && data.summary.total_goals > 0) {
+                    const s = data.summary;
+                    goalsDiv.innerHTML += `
+                        <div style="margin-top: 15px; padding-top: 10px; border-top: 1px solid #ddd; font-size: 13px; color: #666;">
+                            📊 ${s.on_track} on track · ${s.behind} behind · ${s.completed} completed
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading goals:', error);
+            }
+        }
+
+        async function loadAnalytics() {
+            try {
+                const response = await fetch(`/api/analytics/${userId}`);
+                const data = await response.json();
+                
+                const analyticsDiv = document.getElementById('analytics');
+                
+                analyticsDiv.innerHTML = `
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                        <div class="analytics-stat">
+                            <div class="number">${Math.round(data.completion_rate)}%</div>
+                            <div class="label">Completion Rate</div>
+                        </div>
+                        <div class="analytics-stat">
+                            <div class="number">${data.completed_count}</div>
+                            <div class="label">Tasks Done</div>
+                        </div>
+                        <div class="analytics-stat">
+                            <div class="number">${data.pending_count}</div>
+                            <div class="label">Pending</div>
+                        </div>
+                        <div class="analytics-stat">
+                            <div class="number" style="color: ${data.high_priority_pending > 3 ? '#dc3545' : '#667eea'}">${data.high_priority_pending}</div>
+                            <div class="label">High Priority</div>
+                        </div>
+                    </div>
+                `;
+                
+                if (data.suggestions && data.suggestions.length > 0) {
+                    analyticsDiv.innerHTML += `
+                        <div style="margin-top: 10px;">
+                            <strong style="font-size: 14px;">💡 Suggestions:</strong>
+                            ${data.suggestions.map(s => `<div class="suggestion-item">${s}</div>`).join('')}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+            }
+        }
+
+        function showAddGoalForm() {
+            document.getElementById('add-goal-form').style.display = 'block';
+        }
+
+        function hideAddGoalForm() {
+            document.getElementById('add-goal-form').style.display = 'none';
+            document.getElementById('goal-name').value = '';
+        }
+
+        async function addGoal() {
+            const goalName = document.getElementById('goal-name').value.trim();
+            if (!goalName) {
+                alert('Please enter a goal name');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/goals/${userId}/add`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        goal_name: goalName,
+                        goal_type: document.getElementById('goal-type').value,
+                        target_value: parseInt(document.getElementById('goal-target').value) || 1,
+                        target_unit: document.getElementById('goal-unit').value || 'times',
+                        frequency: document.getElementById('goal-frequency').value
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    hideAddGoalForm();
+                    await loadGoals();
+                }
+            } catch (error) {
+                console.error('Error adding goal:', error);
+            }
+        }
+
+        async function logProgress(goalId) {
+            try {
+                const response = await fetch(`/api/goals/${userId}/progress`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        goal_id: goalId,
+                        value: 1,
+                        note: 'Logged from dashboard'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    await loadGoals();
+                }
+            } catch (error) {
+                console.error('Error logging progress:', error);
+            }
+        }
+
+        async function generateMealPlan(useSavedRecipes = true) {
+            const buttons = event.target.parentElement.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+            
+            const activeButton = event.target;
+            activeButton.textContent = 'Generating...';
+            
+            try {
+                const response = await fetch('/api/meal-plan/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        days: 7,
+                        use_saved_recipes: useSavedRecipes
+                    })
+                });
+                
+                const data = await response.json();
+                
+                const mealDiv = document.getElementById('meal-plan');
+                mealDiv.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit;">${data.meal_plan}</pre>`;
+                
+                buttons.forEach(b => b.disabled = false);
+                activeButton.textContent = useSavedRecipes ? '📖 Plan from My Recipes' : '✨ AI Create New Recipes';
+            } catch (error) {
+                console.error('Error generating meal plan:', error);
+                buttons.forEach(b => b.disabled = false);
+                activeButton.textContent = useSavedRecipes ? '📖 Plan from My Recipes' : '✨ AI Create New Recipes';
+            }
+        }
+
+        async function loadMealPlan() {
+            try {
+                const response = await fetch('/api/meal-plan/current');
+                const data = await response.json();
+                
+                const mealDiv = document.getElementById('meal-plan');
+                if (data.meal_plan) {
+                    mealDiv.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit;">${data.meal_plan}</pre>`;
+                }
+            } catch (error) {
+                console.error('Error loading meal plan:', error);
+            }
+        }
+
+        async function markBought(itemId) {
+            try {
+                const response = await fetch(`/api/shopping/mark-bought/${itemId}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Reload shopping list
+                    await loadShopping();
+                }
+            } catch (error) {
+                console.error('Error marking item as bought:', error);
+            }
+        }
+
+        async function completeTask(taskId, taskType) {
+            try {
+                const response = await fetch('/api/task/complete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        task_id: taskId,
+                        task_type: taskType
+                    })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Reload tasks
+                    await loadTasks();
+                }
+            } catch (error) {
+                console.error('Error completing task:', error);
+            }
+        }
+
+        function addMessage(text, isUser) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'assistant-message'}`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, true);
+            input.value = '';
+            
+            try {
+                const response = await fetch(`/chat/${userId}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: message})
+                });
+                
+                const data = await response.json();
+                addMessage(data.response, false);
+                
+                // Reload data after actions
+                setTimeout(loadData, 500);
+            } catch (error) {
+                addMessage('Sorry, there was an error.', false);
+            }
+        }
+
+        function quickMessage(msg) {
+            document.getElementById('message-input').value = msg;
+            sendMessage();
+        }
+
+        document.getElementById('message-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // ============================================
+        // VOICE CONTROL - Enhanced Debugging
+        // ============================================
+        
+        let isVoiceActive = false;
+        let recognition = null;
+        let synthesis = window.speechSynthesis;
+        let recognitionTimeout = null;
+
+        function debugLog(message, data = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            console.log(`[${timestamp}] ${message}`, data || '');
+            
+            const statusDiv = document.getElementById('voice-status');
+            if (statusDiv) {
+                statusDiv.innerHTML = `<div style="font-size: 11px;">[${timestamp}] ${message}</div>` + statusDiv.innerHTML.substring(0, 500);
+            }
+        }
+
+        function initVoice() {
+            debugLog('Initializing voice recognition...');
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                debugLog('ERROR: Speech recognition not supported');
+                return false;
+            }
+            
+            debugLog('SpeechRecognition API found');
+            
+            recognition = new SpeechRecognition();
+            
+            // Settings
+            recognition.continuous = false;
+            recognition.interimResults = true;  // Changed to true for more feedback
+            recognition.lang = 'en-US';
+            recognition.maxAlternatives = 3;
+            
+            debugLog('Recognition settings configured');
+            
+            recognition.onstart = () => {
+                debugLog('✅ Recognition STARTED - Speak now!');
+            };
+            
+            recognition.onaudiostart = () => {
+                debugLog('🎤 Audio capture started');
+            };
+            
+            recognition.onsoundstart = () => {
+                debugLog('🔊 Sound detected');
+            };
+            
+            recognition.onspeechstart = () => {
+                debugLog('🗣️ Speech detected!');
+            };
+            
+            recognition.onresult = (event) => {
+                debugLog('📝 Result received!', event);
+                
+                let interimTranscript = '';
+                let finalTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                        debugLog('✅ FINAL: ' + transcript);
+                    } else {
+                        interimTranscript += transcript;
+                        debugLog('⏳ Interim: ' + transcript);
+                    }
+                }
+                
+                // Show interim results
+                if (interimTranscript) {
+                    document.getElementById('voice-status').innerHTML = 
+                        `<div style="color: #ffc107;">Hearing: "${interimTranscript}"...</div>`;
+                }
+                
+                // Process final results
+                if (finalTranscript) {
+                    debugLog('Processing final transcript: ' + finalTranscript);
+                    document.getElementById('voice-status').innerHTML = 
+                        `<div style="color: #28a745;">Heard: "${finalTranscript}"</div>`;
+                    
+                    processVoiceCommand(finalTranscript);
+                }
+            };
+            
+            recognition.onspeechend = () => {
+                debugLog('🔇 Speech ended');
+            };
+            
+            recognition.onsoundend = () => {
+                debugLog('🔇 Sound ended');
+            };
+            
+            recognition.onaudioend = () => {
+                debugLog('🔇 Audio capture ended');
+            };
+            
+            recognition.onerror = (event) => {
+                debugLog('❌ ERROR: ' + event.error, event);
+                
+                let errorMsg = 'Error: ';
+                let shouldRetry = false;
+                
+                switch(event.error) {
+                    case 'no-speech':
+                        errorMsg += 'No speech detected. Try again.';
+                        shouldRetry = true;
+                        break;
+                    case 'audio-capture':
+                        errorMsg += 'No microphone found!';
+                        break;
+                    case 'not-allowed':
+                        errorMsg += 'Microphone permission denied!';
+                        break;
+                    case 'network':
+                        errorMsg += 'Network error - check internet connection';
+                        shouldRetry = true;
+                        break;
+                    case 'aborted':
+                        errorMsg += 'Recognition aborted';
+                        shouldRetry = true;
+                        break;
+                    default:
+                        errorMsg += event.error;
+                        shouldRetry = true;
+                }
+                
+                document.getElementById('voice-status').innerHTML = 
+                    `<div style="color: #dc3545;">${errorMsg}</div>`;
+                
+                // Auto-retry on recoverable errors
+                if (shouldRetry && isVoiceActive) {
+                    debugLog('Will retry in 2 seconds...');
+                    recognitionTimeout = setTimeout(() => {
+                        if (isVoiceActive && recognition) {
+                            debugLog('Retrying recognition...');
+                            try {
+                                recognition.start();
+                            } catch (e) {
+                                debugLog('Retry failed: ' + e.message);
+                            }
+                        }
+                    }, 2000);
+                }
+            };
+            
+            recognition.onend = () => {
+                debugLog('Recognition ended');
+                
+                // Auto-restart if still active
+                if (isVoiceActive) {
+                    debugLog('Restarting in 1 second...');
+                    recognitionTimeout = setTimeout(() => {
+                        if (isVoiceActive && recognition) {
+                            try {
+                                debugLog('Attempting restart...');
+                                recognition.start();
+                            } catch (e) {
+                                debugLog('Restart failed: ' + e.message);
+                                // Turn off if can't restart
+                                toggleVoice();
+                            }
+                        }
+                    }, 1000);
+                }
+            };
+            
+            debugLog('✅ Voice recognition initialized');
+            return true;
+        }
+
+        function toggleVoice() {
+            const btn = document.getElementById('voice-btn');
+            
+            if (!recognition && !initVoice()) {
+                alert('Voice recognition not supported.\n\nRequires Chrome or Edge.');
+                return;
+            }
+            
+            if (!isVoiceActive) {
+                debugLog('Starting voice control...');
+                
+                // Clear previous logs
+                document.getElementById('voice-status').innerHTML = '';
+                
+                try {
+                    recognition.start();
+                    isVoiceActive = true;
+                    btn.textContent = '🔴 Stop Voice';
+                    btn.style.background = '#dc3545';
+                    btn.style.color = 'white';
+                    btn.style.borderColor = '#dc3545';
+                    speak('Voice control activated. Speak your command after the beep.');
+                } catch (e) {
+                    debugLog('Start error: ' + e.message);
+                    alert('Error starting voice: ' + e.message);
+                }
+            } else {
+                debugLog('Stopping voice control...');
+                
+                isVoiceActive = false;
+                
+                if (recognitionTimeout) {
+                    clearTimeout(recognitionTimeout);
+                    recognitionTimeout = null;
+                }
+                
+                if (recognition) {
+                    recognition.stop();
+                }
+                
+                btn.textContent = '🎤 Click to Talk';
+                btn.style.background = '#fff';
+                btn.style.color = '#28a745';
+                btn.style.borderColor = '#28a745';
+                speak('Voice control deactivated');
+            }
+        }
+
+        function speak(text) {
+            synthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            utterance.volume = 1.0;
+            utterance.lang = 'en-US';
+            
+            utterance.onend = () => {
+                debugLog('Speech finished');
+            };
+            
+            utterance.onerror = (event) => {
+                debugLog('Speech error: ' + event.error);
+            };
+            
+            synthesis.speak(utterance);
+        }
+
+        async function processVoiceCommand(command) {
+            debugLog('🚀 Processing command: ' + command);
+            
+            addMessage(command, true);
+            
+            const processingDiv = document.createElement('div');
+            processingDiv.className = 'message assistant-message';
+            processingDiv.textContent = '...';
+            processingDiv.id = 'processing-msg';
+            document.getElementById('chat-container').appendChild(processingDiv);
+            document.getElementById('chat-container').scrollTop = document.getElementById('chat-container').scrollHeight;
+            
+            try {
+                debugLog('Sending to API...');
+                
+                const response = await fetch(`/chat/${userId}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: command})
+                });
+                
+                debugLog('API response received');
+                
+                const data = await response.json();
+                
+                const processing = document.getElementById('processing-msg');
+                if (processing) processing.remove();
+                
+                addMessage(data.response, false);
+                
+                let speakText = data.response;
+                if (speakText.length > 200) {
+                    speakText = speakText.substring(0, 200) + '... Check the screen for details.';
+                }
+                
+                debugLog('Speaking response...');
+                speak(speakText);
+                
+                setTimeout(loadData, 500);
+                
+                debugLog('✅ Command completed');
+            } catch (error) {
+                debugLog('❌ API error: ' + error.message);
+                
+                const processing = document.getElementById('processing-msg');
+                if (processing) processing.remove();
+                
+                addMessage('Sorry, there was an error.', false);
+                speak('Sorry, there was an error');
+            }
+        }
+
+        async function testMicrophone() {
+            debugLog('Testing microphone access...');
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                debugLog('✅ Microphone access granted');
+                alert('✅ Microphone Working!\n\nPermissions are good.\nVoice control should work.');
+                stream.getTracks().forEach(track => track.stop());
+            } catch (error) {
+                debugLog('❌ Microphone test failed: ' + error.message);
+                alert('❌ Microphone Error!\n\n' + error.message + '\n\nCheck permissions in:\nChrome menu → Settings → Site settings → Microphone');
+            }
+        }
+
+        // Recipe Management
+        let allRecipes = [];
+
+        async function loadRecipes() {
+            try {
+                const response = await fetch('/api/recipes');
+                const data = await response.json();
+                allRecipes = data.recipes;
+                
+                displayRecipes(allRecipes);
+                loadCategoryFilter();
+            } catch (error) {
+                console.error('Error loading recipes:', error);
+            }
+        }
+
+        function displayRecipes(recipes) {
+            const grid = document.getElementById('recipes-grid');
+            
+            if (recipes.length === 0) {
+                grid.innerHTML = '<div class="empty-state">No recipes found. Add your first recipe!</div>';
+                return;
+            }
+            
+            grid.innerHTML = recipes.map(recipe => `
+                <div class="card" style="cursor: pointer; margin: 0;" onclick="showRecipeDetail('${recipe.id}')">
+                    <h3 style="font-size: 16px; margin-bottom: 8px;">${recipe.name}</h3>
+                    <div style="display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap;">
+                        ${recipe.tags.map(tag => `<span class="badge" style="background: #667eea; color: white; font-size: 10px;">${tag}</span>`).join('')}
+                    </div>
+                    <div style="font-size: 13px; color: #666;">
+                        <div>⏱️ Prep: ${recipe.prep_time} | Cook: ${recipe.cook_time}</div>
+                        <div>🍽️ Serves: ${recipe.servings}</div>
+                        <div>📊 Difficulty: ${recipe.difficulty}</div>
+                        ${recipe.times_made > 0 ? `<div style="margin-top: 5px; color: #28a745;">✓ Made ${recipe.times_made} times</div>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadCategoryFilter() {
+            try {
+                const response = await fetch('/api/recipes/categories');
+                const data = await response.json();
+                
+                const select = document.getElementById('category-filter');
+                select.innerHTML = '<option value="">All Categories</option>' +
+                    data.categories.map(cat => `<option value="${cat}">${cat.charAt(0).toUpperCase() + cat.slice(1)}</option>`).join('');
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        function filterRecipes() {
+            const searchTerm = document.getElementById('recipe-search').value.toLowerCase();
+            const category = document.getElementById('category-filter').value;
+            
+            let filtered = allRecipes;
+            
+            if (category) {
+                filtered = filtered.filter(r => r.category === category);
+            }
+            
+            if (searchTerm) {
+                filtered = filtered.filter(r => 
+                    r.name.toLowerCase().includes(searchTerm) ||
+                    r.ingredients.some(ing => ing.toLowerCase().includes(searchTerm)) ||
+                    r.tags.some(tag => tag.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            displayRecipes(filtered);
+        }
+
+        // Search as you type
+        document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('recipe-search');
+            if (searchInput) {
+                searchInput.addEventListener('input', filterRecipes);
+            }
+        });
+
+        async function showRecipeDetail(recipeId) {
+            try {
+                const response = await fetch(`/api/recipes/${recipeId}`);
+                const data = await response.json();
+                const recipe = data.recipe;
+                
+                const detail = document.getElementById('recipe-detail');
+                detail.innerHTML = `
+                    <h2 style="margin-bottom: 15px;">${recipe.name}</h2>
+                    
+                    <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                        ${recipe.tags.map(tag => `<span class="badge" style="background: #667eea; color: white;">${tag}</span>`).join('')}
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <div><strong>⏱️ Prep Time:</strong> ${recipe.prep_time}</div>
+                        <div><strong>👨‍🍳 Cook Time:</strong> ${recipe.cook_time}</div>
+                        <div><strong>🍽️ Servings:</strong> ${recipe.servings}</div>
+                        <div><strong>📊 Difficulty:</strong> ${recipe.difficulty}</div>
+                        ${recipe.times_made > 0 ? `<div style="color: #28a745; margin-top: 5px;">✓ You've made this ${recipe.times_made} times!</div>` : ''}
+                    </div>
+                    
+                    <h3 style="margin-top: 20px; margin-bottom: 10px;">🛒 Ingredients</h3>
+                    <ul style="margin-bottom: 15px; padding-left: 25px;">
+                        ${recipe.ingredients.map(ing => `<li style="margin: 5px 0;">${ing}</li>`).join('')}
+                    </ul>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <button onclick="addRecipeToShopping('${recipe.id}')" style="background: #28a745;">
+                            + Add Ingredients to Shopping List
+                        </button>
+                    </div>
+                    
+                    <h3 style="margin-top: 20px; margin-bottom: 10px;">👨‍🍳 Instructions</h3>
+                    <div style="white-space: pre-wrap; line-height: 1.6; margin-bottom: 20px;">${recipe.instructions}</div>
+                    
+                    ${recipe.notes && recipe.notes.length > 0 ? `
+                        <h3 style="margin-top: 20px; margin-bottom: 10px;">📝 Notes</h3>
+                        <div style="background: #f8f9fa; padding: 10px; border-radius: 8px; margin-bottom: 15px;">
+                            ${recipe.notes.map(note => `
+                                <div style="margin: 10px 0; padding: 10px; background: white; border-radius: 5px;">
+                                    ${note.note}
+                                    <div style="font-size: 12px; color: #666; margin-top: 5px;">${new Date(note.date).toLocaleDateString()}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button onclick="markRecipeMade('${recipe.id}')" style="background: #667eea;">
+                            ✓ I Made This!
+                        </button>
+                        <button onclick="addRecipeNote('${recipe.id}')" style="background: #ffc107; color: #333;">
+                            📝 Add Note
+                        </button>
+                    </div>
+                `;
+                
+                document.getElementById('recipe-modal').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading recipe:', error);
+            }
+        }
+
+        function closeRecipeModal() {
+            document.getElementById('recipe-modal').style.display = 'none';
+        }
+
+        async function addRecipeToShopping(recipeId) {
+            try {
+                const response = await fetch(`/api/recipes/${recipeId}/add-to-shopping`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert(`Added ${data.items_added.length} ingredients to shopping list!`);
+                    await loadShopping();
+                }
+            } catch (error) {
+                console.error('Error adding to shopping:', error);
+            }
+        }
+
+        async function markRecipeMade(recipeId) {
+            try {
+                const response = await fetch(`/api/recipes/${recipeId}/made-it`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Great! Marked as made. 🎉');
+                    await loadRecipes();
+                    closeRecipeModal();
+                }
+            } catch (error) {
+                console.error('Error marking recipe:', error);
+            }
+        }
+
+        async function addRecipeNote(recipeId) {
+            const note = prompt('Add a note about this recipe (tips, modifications, etc.):');
+            if (!note) return;
+            
+            try {
+                const response = await fetch(`/api/recipes/${recipeId}/note`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({note: note})
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showRecipeDetail(recipeId); // Reload to show new note
+                }
+            } catch (error) {
+                console.error('Error adding note:', error);
+            }
+        }
+
+        function showAddRecipeModal() {
+            const name = prompt('Recipe name:');
+            if (!name) return;
+            
+            const ingredients = prompt('Ingredients (one per line):\n\nExample:\n2 cups flour\n1 cup sugar\n3 eggs').split('\n').filter(i => i.trim());
+            if (!ingredients.length) return;
+            
+            const instructions = prompt('Cooking instructions:');
+            if (!instructions) return;
+            
+            const prepTime = prompt('Prep time (e.g., "15 minutes"):', '15 minutes');
+            const cookTime = prompt('Cook time (e.g., "30 minutes"):', '30 minutes');
+            const servings = prompt('Servings:', '4');
+            const category = prompt('Category (dinner, lunch, breakfast, dessert, snack):', 'dinner');
+            const difficulty = prompt('Difficulty (easy, medium, hard):', 'medium');
+            const tags = prompt('Tags (comma separated, e.g., "quick, vegetarian, italian"):', '').split(',').map(t => t.trim()).filter(t => t);
+            
+            addRecipe({
+                name,
+                ingredients,
+                instructions,
+                prep_time: prepTime,
+                cook_time: cookTime,
+                servings,
+                category,
+                difficulty,
+                tags,
+                added_by: userId
+            });
+        }
+
+        async function addRecipe(recipeData) {
+            try {
+                const response = await fetch('/api/recipes/add', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(recipeData)
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Recipe added successfully! 🎉');
+                    await loadRecipes();
+                }
+            } catch (error) {
+                console.error('Error adding recipe:', error);
+                alert('Error adding recipe. Please try again.');
+            }
+        }
+
+        // Feedback Management
+        function showFeedbackModal() {
+            document.getElementById('feedback-modal').style.display = 'block';
+            showFeedbackList();
+        }
+
+        function closeFeedbackModal() {
+            document.getElementById('feedback-modal').style.display = 'none';
+        }
+
+        function showSubmitForm() {
+            const content = document.getElementById('feedback-content');
+            content.innerHTML = `
+                <h3 style="margin-bottom: 15px;">Submit Your Idea</h3>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Type:</label>
+                    <select id="feedback-type" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                        <option value="feature">🚀 Feature Request</option>
+                        <option value="bug">🐛 Bug Report</option>
+                        <option value="improvement">✨ Improvement</option>
+                        <option value="question">❓ Question</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Priority:</label>
+                    <select id="feedback-priority" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 8px;">
+                        <option value="low">Low - Nice to have</option>
+                        <option value="medium" selected>Medium - Would improve things</option>
+                        <option value="high">High - Really need this!</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Title:</label>
+                    <input type="text" id="feedback-title" placeholder="Brief description..." style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px;">
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: bold;">Details:</label>
+                    <textarea id="feedback-description" placeholder="Explain your idea or issue..." rows="5" style="width: 100%; padding: 8px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; resize: vertical;"></textarea>
+                </div>
+                
+                <button onclick="submitFeedback()" style="background: #28a745; width: 100%;">Submit Feedback</button>
+            `;
+        }
+
+        async function submitFeedback() {
+            const type = document.getElementById('feedback-type').value;
+            const priority = document.getElementById('feedback-priority').value;
+            const title = document.getElementById('feedback-title').value.trim();
+            const description = document.getElementById('feedback-description').value.trim();
+            
+            if (!title || !description) {
+                alert('Please fill in both title and description');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/feedback/submit', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        type: type,
+                        title: title,
+                        description: description,
+                        priority: priority
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Thanks for your feedback! 🎉');
+                    showFeedbackList();
+                }
+            } catch (error) {
+                console.error('Error submitting feedback:', error);
+                alert('Error submitting feedback. Please try again.');
+            }
+        }
+
+        async function showFeedbackList() {
+            try {
+                const response = await fetch('/api/feedback');
+                const data = await response.json();
+                
+                const content = document.getElementById('feedback-content');
+                
+                if (data.feedback.length === 0) {
+                    content.innerHTML = '<div class="empty-state">No feedback yet. Be the first to share an idea!</div>';
+                    return;
+                }
+                
+                // Group by status
+                const byStatus = {
+                    'new': [],
+                    'planned': [],
+                    'in_progress': [],
+                    'completed': []
+                };
+                
+                data.feedback.forEach(item => {
+                    const status = item.status || 'new';
+                    if (!byStatus[status]) byStatus[status] = [];
+                    byStatus[status].push(item);
+                });
+                
+                let html = '<h3 style="margin-bottom: 15px;">All Feedback & Ideas</h3>';
+                
+                // Show each status group
+                const statusLabels = {
+                    'new': '🆕 New Ideas',
+                    'planned': '📅 Planned',
+                    'in_progress': '🚧 In Progress',
+                    'completed': '✅ Completed'
+                };
+                
+                for (const [status, items] of Object.entries(byStatus)) {
+                    if (items.length === 0) continue;
+                    
+                    html += `<h4 style="margin-top: 20px; margin-bottom: 10px;">${statusLabels[status]} (${items.length})</h4>`;
+                    
+                    items.forEach(item => {
+                        const typeEmoji = {
+                            'feature': '🚀',
+                            'bug': '🐛',
+                            'improvement': '✨',
+                            'question': '❓'
+                        };
+                        
+                        const priorityColor = {
+                            'high': '#dc3545',
+                            'medium': '#ffc107',
+                            'low': '#28a745'
+                        };
+                        
+                        html += `
+                            <div style="background: #f8f9fa; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid ${priorityColor[item.priority]};">
+                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                                    <strong>${typeEmoji[item.type]} ${item.title}</strong>
+                                    <button onclick="voteFeedback('${item.id}')" style="padding: 4px 12px; font-size: 12px; background: #667eea;">
+                                        👍 ${item.votes || 0}
+                                    </button>
+                                </div>
+                                <div style="font-size: 13px; color: #666; margin-bottom: 5px;">${item.description}</div>
+                                <div style="font-size: 12px; color: #999;">
+                                    By ${item.submitted_by} • ${new Date(item.created_at).toLocaleDateString()}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                content.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading feedback:', error);
+            }
+        }
+
+        async function voteFeedback(feedbackId) {
+            try {
+                const response = await fetch(`/api/feedback/${feedbackId}/vote`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({user_id: userId})
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    showFeedbackList(); // Refresh list
+                }
+            } catch (error) {
+                console.error('Error voting:', error);
+            }
+        }
+
+        function exportFeedback() {
+            window.open('/api/feedback/export', '_blank');
+        }
+        
+        // Initialize voice on page load
+        initVoice();
+        
+        // Load voices when they become available
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // Load data on page load
+        loadData();
+        
+        // Refresh data every 30 seconds
+        setInterval(loadData, 30000);
+        
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/sw.js')
+                .then(reg => console.log('Service Worker registered:', reg.scope))
+                .catch(err => console.log('Service Worker registration failed:', err));
+        }
+        
+        // PWA Install Prompt
+        let deferredPrompt = null;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('Install prompt available!');
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show install banner
+            const banner = document.getElementById('install-banner');
+            if (banner && !localStorage.getItem('pwa-install-dismissed')) {
+                banner.classList.add('show');
+            }
+        });
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted install');
+                        hideInstallBanner();
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                // Fallback - show instructions
+                alert('To install: tap the menu (⋮) and select "Add to Home screen"');
+            }
+        }
+        
+        function hideInstallBanner() {
+            const banner = document.getElementById('install-banner');
+            if (banner) {
+                banner.classList.remove('show');
+                localStorage.setItem('pwa-install-dismissed', 'true');
+            }
+        }
+        
+        // Check if already installed
+        window.addEventListener('appinstalled', () => {
+            console.log('App installed!');
+            hideInstallBanner();
+            deferredPrompt = null;
+        });
+        
+        // Hide banner if running as installed app
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            hideInstallBanner();
+        }
+    </script>
+</body>
+</html>
